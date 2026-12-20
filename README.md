@@ -140,6 +140,10 @@ Die Datenschutz-Zustimmung ist serverseitig verpflichtend; das Beispiel für
 die Registrierung in der Endpunkt-PDF enthält dieses zusätzliche Feld nicht.
 Aus Sicherheitsgründen werden JWTs nur in HttpOnly-Cookies und nicht als
 Response-Body zurückgegeben.
+Bei einer bereits verwendeten E-Mail-Adresse nennt die Registrierung den
+Grund und verweist auf Aktivierung, Login und Passwort-Reset. Dies erleichtert
+die Bedienung, weicht aber von der Forderung nach einer neutralen Fehlermeldung
+ab und ermöglicht die Feststellung, ob eine Adresse registriert ist.
 
 ### Videos
 - `GET /api/video/` - authentifizierte, nach `created_at` absteigend sortierte Videoliste (unpaginiert)

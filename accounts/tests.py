@@ -95,7 +95,7 @@ class AuthenticationApiTests(TestCase):
         self.assertEqual(no_consent.status_code, 400)
         self.assertEqual(User.objects.count(), 0)
 
-    def test_registration_duplicate_error_does_not_disclose_account(self):
+    def test_registration_duplicate_error_suggests_next_steps(self):
         self.make_active_user()
         response = self.client.post(
             '/api/register/',
@@ -103,8 +103,9 @@ class AuthenticationApiTests(TestCase):
             format='json',
         )
         self.assertEqual(response.status_code, 400)
-        self.assertNotIn('already exists', str(response.data))
-        self.assertNotIn('registered', str(response.data))
+        self.assertIn('already registered', str(response.data))
+        self.assertIn('activation email', str(response.data))
+        self.assertIn('sign in or reset your password', str(response.data))
 
     def test_missing_refresh_cookie_returns_400_and_clears_logout_cookies(self):
         refresh = self.client.post('/api/token/refresh/', {}, format='json')

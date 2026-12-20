@@ -14,7 +14,10 @@ class RegistrationSerializer(serializers.Serializer):
     def validate_email(self, value):
         email = value.strip().lower()
         if User.objects.filter(email__iexact=email).exists():
-            raise serializers.ValidationError('Please check your input and try again.')
+            raise serializers.ValidationError(
+                'This email address is already registered. Check your activation '
+                'email, sign in or reset your password.'
+            )
         return email
 
     def validate(self, attrs):
