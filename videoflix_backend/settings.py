@@ -144,17 +144,21 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Email Configuration
 EMAIL_BACKEND = env(
-    'EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend'
+    'EMAIL_BACKEND', default='django.core.mail.backends.smtp.EmailBackend'
 )
 EMAIL_HOST = env('EMAIL_HOST', default='localhost')
 EMAIL_PORT = env('EMAIL_PORT', default=1025, cast=int)
 EMAIL_USE_TLS = env('EMAIL_USE_TLS', default=False, cast=bool)
+EMAIL_USE_SSL = env('EMAIL_USE_SSL', default=False, cast=bool)
+EMAIL_TIMEOUT = env('EMAIL_TIMEOUT', default=10, cast=int)
 EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
 
-# Default email from
-DEFAULT_FROM_EMAIL = 'noreply@videoflix.local'
-SERVER_EMAIL = 'server@videoflix.local'
+DEFAULT_FROM_EMAIL = env(
+    'DEFAULT_FROM_EMAIL',
+    default=EMAIL_HOST_USER or 'noreply@videoflix.local',
+)
+SERVER_EMAIL = env('SERVER_EMAIL', default=DEFAULT_FROM_EMAIL)
 
 
 # REST Framework Configuration

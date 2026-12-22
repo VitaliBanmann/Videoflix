@@ -60,6 +60,17 @@ werden. Aktivierungs- und Passwort-Reset-Mails landen im
 [lokalen Testpostfach](http://127.0.0.1:8025/), nicht im persönlichen
 E-Mail-Postfach. Mailpit versendet keine E-Mails ins Internet.
 
+Für den Versand über ein eigenes SMTP-Konto `.env.example` nach `.env` kopieren
+und dort `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
+`EMAIL_HOST_PASSWORD` und `DEFAULT_FROM_EMAIL` anpassen. Für STARTTLS auf Port
+587 `EMAIL_USE_TLS=True` setzen; für implizites TLS auf Port 465 stattdessen
+`EMAIL_USE_SSL=True`. TLS und SSL dürfen nicht gleichzeitig aktiviert sein.
+Docker Compose übernimmt diese Werte für Backend und Worker; ohne eigene
+SMTP-Angaben bleibt das lokale Mailpit-Testpostfach aktiv. `.env` enthält
+Zugangsdaten und darf nicht veröffentlicht werden. Für den produktiven
+Aktivierungslink außerdem `FRONTEND_URL` auf die öffentlich erreichbare
+Frontend-Adresse setzen.
+
 ### Videos hinzufügen
 
 Im Repository sind keine Videos enthalten. Nach dem ersten Start ist der

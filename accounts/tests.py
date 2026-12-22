@@ -80,6 +80,20 @@ class AuthenticationApiTests(TestCase):
         self.assertTrue(user.check_password(PASSWORD))
         self.assertIn('pages/auth/activate.html?uid=', mail.outbox[0].body)
 
+    def test_admin_can_open_custom_user_change_form(self):
+        admin_user = User.objects.create_superuser(
+            username='admin@example.com',
+            email='admin@example.com',
+            password=PASSWORD,
+        )
+        self.client.force_login(admin_user)
+
+        response = self.client.get(
+            f'/admin/accounts/customuser/{admin_user.pk}/change/'
+        )
+
+        self.assertEqual(response.status_code, 200)
+
     def test_registration_rejects_mismatched_password_or_missing_consent(self):
         mismatch = self.client.post(
             '/api/register/',

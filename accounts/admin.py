@@ -8,6 +8,7 @@ class CustomUserAdmin(BaseUserAdmin):
     list_display = ('email', 'username', 'is_email_verified', 'is_active', 'created_at')
     list_filter = ('is_email_verified', 'is_active', 'created_at')
     search_fields = ('email', 'username')
+    readonly_fields = ('created_at', 'updated_at')
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
         ('Personal info', {'fields': ('first_name', 'last_name', 'username')}),

@@ -20,6 +20,10 @@ ist unter <http://127.0.0.1:8000/> und das Frontend unter
 <http://127.0.0.1:5500/> erreichbar.
 Das lokale Testpostfach ist unter <http://127.0.0.1:8025/> erreichbar;
 es versendet keine E-Mails ins Internet.
+Für echte Bestätigungs- und Passwort-Reset-Mails `.env.example` nach `.env`
+kopieren, die SMTP-Zugangsdaten sowie `DEFAULT_FROM_EMAIL` eintragen und den
+Stack neu starten. `FRONTEND_URL` muss auf die erreichbare Frontend-Adresse
+zeigen. Ohne eigene SMTP-Konfiguration verwendet Compose Mailpit.
 
 ## Option 2: Django auf dem Host starten
 
