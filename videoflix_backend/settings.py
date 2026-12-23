@@ -205,7 +205,9 @@ CORS_ALLOWED_ORIGINS = env(
     default='http://127.0.0.1:5500,http://localhost:5500',
 ).split(',')
 CORS_ALLOW_CREDENTIALS = True
-CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+CSRF_TRUSTED_ORIGINS = env(
+    'CSRF_TRUSTED_ORIGINS', default=','.join(CORS_ALLOWED_ORIGINS)
+).split(',')
 FRONTEND_URL = env('FRONTEND_URL', default='http://127.0.0.1:5500').rstrip('/')
 JWT_ACCESS_COOKIE_NAME = 'access_token'
 JWT_REFRESH_COOKIE_NAME = 'refresh_token'
