@@ -24,49 +24,58 @@ HLS-Dateien.
 
 ## Lokal starten
 
-Voraussetzungen sind Git und Docker Desktop mit Docker Compose.
+Voraussetzungen sind Git, Docker Desktop mit Docker Compose und Python zum
+lokalen Bereitstellen des separaten Frontends.
 
 ```bash
 git clone https://github.com/VitaliBanmann/Videoflix.git
 cd Videoflix
 git clone https://github.com/Developer-Akademie-Backendkurs/project.Videoflix.git frontend
-docker compose --profile frontend up -d --build
+cp -n .env.example .env
 ```
 
-Docker startet das Backend, PostgreSQL, Redis, den RQ-Worker, das Frontend
-und das Testpostfach Mailpit. Die Datenbankmigrationen werden beim Start
-ausgeführt. Eine eigene `.env` ist für diesen Start nicht erforderlich.
+In `.env` mindestens `SECRET_KEY`, `DB_PASSWORD`, die `DJANGO_SUPERUSER_*`-
+Werte und die SMTP-Einstellungen ersetzen. Danach den Backend-Stack und in
+einem zweiten Terminal das Frontend starten:
+
+```bash
+docker compose up -d --build
+python -m http.server 5500 --bind 127.0.0.1 --directory frontend
+```
+
+Die Compose-Datei, das Backend-Dockerfile und das Startskript entsprechen
+dem [vorgegebenen Setup](https://github.com/Developer-Akademie-Backendkurs/material.videoflix-docker-files).
+Docker startet PostgreSQL, Redis, Django, den RQ-Worker und Nginx.
+Migrationen und die Erstellung des Administratorkontos erfolgen beim Start.
+Die Nginx-Konfiguration stellt nur Thumbnails direkt bereit; Videos bleiben
+über die geschützte API erreichbar.
 
 | Dienst | Adresse |
 | --- | --- |
 | Frontend | http://127.0.0.1:5500/ |
 | Django-Admin | http://127.0.0.1:8000/admin/ |
 | API | http://127.0.0.1:8000/api/ |
-| Testpostfach | http://127.0.0.1:8025/ |
 
-Für den Zugriff auf den Adminbereich wird ein Administratorkonto benötigt:
-
-```bash
-docker compose exec backend python manage.py createsuperuser
-```
-
-Der Stack lässt sich mit `docker compose --profile frontend stop` anhalten.
+Der Stack lässt sich mit `docker compose stop` anhalten.
 Die Datenbank und hochgeladene Dateien bleiben in Docker-Volumes erhalten.
+Beim Wechsel vom bisherigen Setup werden bestehende Docker-Volumes nicht
+automatisch migriert. Vorhandene Daten sichern und die PostgreSQL-Version
+prüfen; Volumes nicht löschen, wenn die Daten noch benötigt werden.
 
 ### Registrierung und E-Mails
 
 Nach der Registrierung muss das Konto über den Aktivierungslink bestätigt
-werden. Aktivierungs- und Passwort-Reset-Mails landen im
-[lokalen Testpostfach](http://127.0.0.1:8025/), nicht im persönlichen
-E-Mail-Postfach. Mailpit versendet keine E-Mails ins Internet.
+werden. Aktivierungs- und Passwort-Reset-Mails werden an die angegebene
+Adresse gesendet, sofern ein funktionierendes SMTP-Konto konfiguriert ist.
 
-Für den Versand über ein eigenes SMTP-Konto `.env.example` nach `.env` kopieren
-und dort `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
-`EMAIL_HOST_PASSWORD` und `DEFAULT_FROM_EMAIL` anpassen. Für STARTTLS auf Port
-587 `EMAIL_USE_TLS=True` setzen; für implizites TLS auf Port 465 stattdessen
-`EMAIL_USE_SSL=True`. TLS und SSL dürfen nicht gleichzeitig aktiviert sein.
-Docker Compose übernimmt diese Werte für Backend und Worker; ohne eigene
-SMTP-Angaben bleibt das lokale Mailpit-Testpostfach aktiv. `.env` enthält
+Für den Versand über ein eigenes SMTP-Konto in `.env` `EMAIL_BACKEND` auf
+`django.core.mail.backends.smtp.EmailBackend` setzen sowie `EMAIL_HOST`,
+`EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` und `DEFAULT_FROM_EMAIL`
+anpassen. Für STARTTLS auf Port 587 `EMAIL_USE_TLS=True` setzen; für implizites
+TLS auf Port 465 stattdessen `EMAIL_USE_SSL=True`. TLS und SSL dürfen nicht
+gleichzeitig aktiviert sein.
+Docker Compose übernimmt diese Werte für das Backend und den Worker. Ohne
+gültige SMTP-Angaben ist kein E-Mail-Versand möglich. `.env` enthält
 Zugangsdaten und darf nicht veröffentlicht werden. Für den produktiven
 Aktivierungslink außerdem `FRONTEND_URL` auf die öffentlich erreichbare
 Frontend-Adresse setzen.

@@ -9,34 +9,50 @@ Voraussetzung ist Docker Desktop mit Docker Compose. Im Projektordner:
 
 ```powershell
 git clone https://github.com/Developer-Akademie-Backendkurs/project.Videoflix frontend
-docker compose --profile frontend up -d --build
-docker compose exec backend python manage.py createsuperuser
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Falls `frontend/` bereits vorhanden ist, den Klonschritt überspringen.
-Compose startet PostgreSQL, Redis, Django, den RQ-Worker, Mailpit und das
-Frontend. Datenbankmigrationen werden beim Backendstart angewendet. Das Backend
-ist unter <http://127.0.0.1:8000/> und das Frontend unter
-<http://127.0.0.1:5500/> erreichbar.
-Das lokale Testpostfach ist unter <http://127.0.0.1:8025/> erreichbar;
-es versendet keine E-Mails ins Internet.
-Für echte Bestätigungs- und Passwort-Reset-Mails `.env.example` nach `.env`
-kopieren, die SMTP-Zugangsdaten sowie `DEFAULT_FROM_EMAIL` eintragen und den
-Stack neu starten. `FRONTEND_URL` muss auf die erreichbare Frontend-Adresse
-zeigen. Ohne eigene SMTP-Konfiguration verwendet Compose Mailpit.
+Falls `.env` bereits vorhanden ist, diese nicht überschreiben, sondern ihre
+Werte ergänzen. Insbesondere müssen `DB_HOST=db`, `REDIS_HOST=redis`,
+eigene Datenbank- und Admin-Zugangsdaten sowie SMTP-Zugangsdaten gesetzt sein.
+`EMAIL_BACKEND` muss für den tatsächlichen Versand auf
+`django.core.mail.backends.smtp.EmailBackend` stehen.
+`FRONTEND_URL` muss auf die erreichbare Frontend-Adresse zeigen.
+
+```powershell
+docker compose up -d --build
+python -m http.server 5500 --bind 127.0.0.1 --directory frontend
+```
+
+Der zweite Befehl läuft in einem separaten Terminal. Compose startet PostgreSQL,
+Redis, Django, den RQ-Worker und Nginx. Datenbankmigrationen und das
+Administratorkonto werden beim Backendstart erstellt. Das Backend ist unter
+<http://127.0.0.1:8000/> und das Frontend unter <http://127.0.0.1:5500/>
+erreichbar. Es wird kein lokales Testpostfach gestartet.
+
+Das offizielle Setup verwendet andere Medien-Volumes und möglicherweise eine
+andere PostgreSQL-Version als das bisherige Setup. Bestehende Daten vor einem
+Wechsel sichern und nicht durch Löschen von Volumes zurücksetzen.
 
 ## Option 2: Django auf dem Host starten
 
 Diese Variante setzt eine lokale PostgreSQL-Datenbank `videoflix_db` voraus.
-Redis kann lokal laufen oder über `docker compose up -d redis` gestartet
-werden. Abhängigkeiten installieren und `.env` anhand von `.env.example`
+Redis und PostgreSQL müssen für diese Variante vom Host aus erreichbar sein.
+Abhängigkeiten installieren und `.env` anhand von `.env.example`
 konfigurieren:
 
 ```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Für den Hostbetrieb in `.env` `DB_HOST=localhost` und `REDIS_HOST=localhost`
+setzen. Anschließend:
+
+```powershell
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
