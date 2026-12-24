@@ -9,19 +9,11 @@ class GenreAdmin(admin.ModelAdmin):
     ordering = ('name',)
 
 
-class VideoResolutionInline(admin.TabularInline):
-    model = VideoResolution
-    extra = 3
-    fields = ('resolution', 'bitrate', 'is_ready', 'file_path')
-    readonly_fields = ('created_at', 'updated_at')
-
-
 @admin.register(Video)
 class VideoAdmin(admin.ModelAdmin):
     list_display = ('title', 'genre', 'is_published', 'views', 'duration', 'created_at')
     list_filter = ('genre', 'is_published', 'created_at')
     search_fields = ('title', 'description')
-    inlines = [VideoResolutionInline]
     fields = (
         'title',
         'description',
@@ -34,7 +26,7 @@ class VideoAdmin(admin.ModelAdmin):
         'created_at',
         'updated_at',
     )
-    readonly_fields = ('created_at', 'updated_at')
+    readonly_fields = ('duration', 'created_at', 'updated_at')
     ordering = ('-created_at',)
 
 

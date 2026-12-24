@@ -64,9 +64,9 @@ Für die HLS-Verarbeitung in einem zweiten Terminal:
 .\venv\Scripts\python.exe manage.py rqworker default
 ```
 
-FFmpeg muss lokal installiert und über `PATH` oder `FFMPEG_PATH` erreichbar
-sein. Neue Originaldateien werden nach dem Speichern im Admin zur Verarbeitung
-eingereiht.
+FFmpeg und FFprobe müssen lokal installiert und über `PATH` oder `FFMPEG_PATH`
+und `FFPROBE_PATH` erreichbar sein. Neue Originaldateien werden nach dem
+Speichern im Admin zur Verarbeitung eingereiht.
 
 ## Projektchecks
 

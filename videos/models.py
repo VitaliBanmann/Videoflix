@@ -32,9 +32,11 @@ class Video(models.Model):
             FileExtensionValidator(allowed_extensions=['mp4', 'mkv', 'avi', 'mov'])
         ],
     )
-    duration = models.IntegerField(help_text='Duration in seconds')
+    duration = models.IntegerField(
+        null=True, blank=True, help_text='Duration in seconds'
+    )
     views = models.IntegerField(default=0)
-    is_published = models.BooleanField(default=False)
+    is_published = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

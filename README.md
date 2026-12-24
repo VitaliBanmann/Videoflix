@@ -86,12 +86,17 @@ Im Repository sind keine Videos enthalten. Nach dem ersten Start ist der
 Videokatalog daher leer. Testvideos können im Adminbereich hinzugefügt werden:
 
 1. Unter **Genres** ein Genre anlegen.
-2. Unter **Videos** Titel, Beschreibung, Genre, Thumbnail, Dauer und
+2. Unter **Videos** Titel, Beschreibung, Genre, Thumbnail und
    Originaldatei (`mp4`, `mkv`, `avi` oder `mov`) eintragen.
-3. Das Video zunächst unveröffentlicht speichern. Der Worker erstellt die
-   drei HLS-Auflösungen im Hintergrund.
-4. Das Video veröffentlichen, sobald alle drei Auflösungen als bereit
-   angezeigt werden.
+3. Das Video speichern. Der Worker ermittelt die Dauer und erstellt die drei
+   HLS-Auflösungen im Hintergrund. Nach erfolgreicher Verarbeitung erscheint
+   es automatisch im Katalog, sofern **Is published** aktiviert ist.
+   Die Option kann beim Speichern oder nachträglich deaktiviert werden.
+
+Der Access-Token ist standardmäßig 60 Minuten gültig; danach ist eine erneute
+Anmeldung erforderlich, sofern das Frontend den Token nicht erneuert. Die
+Laufzeit kann über `SIMPLE_JWT_ACCESS_TOKEN_LIFETIME` angepasst werden. Ein
+bereits in `.env` gesetzter Wert überschreibt den Standardwert.
 
 Die Videodateien und erzeugten HLS-Dateien bleiben im Docker-Medienvolume
 und werden nicht in Git gespeichert. Bitte nur Videos verwenden, für die die

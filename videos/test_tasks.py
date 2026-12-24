@@ -91,6 +91,7 @@ class VideoTranscodingTests(TestCase):
             with override_settings(MEDIA_ROOT=media_root):
                 video = self.create_synthetic_video(media_root)
                 transcode_video(video.id)
+                video.refresh_from_db()
                 renditions = list(video.resolutions.order_by('resolution'))
                 outputs_exist = self.renditions_exist(media_root, renditions)
         self.assertEqual(
@@ -99,6 +100,7 @@ class VideoTranscodingTests(TestCase):
         )
         self.assertTrue(all(item.is_ready for item in renditions))
         self.assertTrue(outputs_exist)
+        self.assertEqual(video.duration, 1)
 
     def renditions_exist(self, media_root, renditions):
         return all((Path(media_root) / item.file_path).is_file() for item in renditions)
@@ -129,6 +131,24 @@ class VideoTranscodingTests(TestCase):
                 video = self.create_source_with_ready_rendition(media_root)
                 self.assert_conversion_failure_leaves_unready(video)
 
+    def test_unreadable_duration_leaves_video_unready(self):
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                video = self.create_source_with_ready_rendition(media_root)
+                with patch('videos.tasks.probe_duration', side_effect=RuntimeError):
+                    with self.assertRaises(RuntimeError):
+                        transcode_video(video.pk)
+                self.assertFalse(video.resolutions.filter(is_ready=True).exists())
+
+    def test_replacing_original_invalidates_duration_and_ready_renditions(self):
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                video = self.create_source_with_ready_rendition(media_root)
+                self.assert_original_file_change_queues(video)
+                video.refresh_from_db()
+                self.assertIsNone(video.duration)
+                self.assertFalse(video.resolutions.filter(is_ready=True).exists())
+
     def create_source_with_ready_rendition(self, media_root):
         source = Path(media_root) / 'uploads' / 'source.mp4'
         source.parent.mkdir()
@@ -152,7 +172,9 @@ class VideoTranscodingTests(TestCase):
 
     def assert_conversion_failure_leaves_unready(self, video):
         error = RuntimeError('FFmpeg failed')
-        with patch('videos.tasks.convert_rendition', side_effect=error):
+        with patch('videos.tasks.probe_duration', return_value=1), patch(
+            'videos.tasks.convert_rendition', side_effect=error
+        ):
             with self.assertRaises(RuntimeError):
                 transcode_video(video.pk)
         self.assertFalse(video.resolutions.filter(is_ready=True).exists())

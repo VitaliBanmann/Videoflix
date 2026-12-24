@@ -1,3 +1,4 @@
+import math
 import shutil
 import subprocess
 from pathlib import Path
@@ -29,10 +30,40 @@ def transcode_video(video_id):
     source_path = Path(video.original_file.path).resolve()
     output_root = (media_root / 'hls' / str(video.pk)).resolve()
     validate_media_paths(media_root, source_path, output_root)
+    duration = probe_duration(source_path)
     prepare_output(video, output_root)
     for label, height, bitrate in RENDITIONS:
         convert_rendition(source_path, output_root / label, height, bitrate)
+    video.duration = duration
+    video.save(update_fields=['duration'])
     VideoResolution.objects.filter(video=video).update(is_ready=True)
+
+
+def probe_duration(source_path):
+    result = subprocess.run(
+        [
+            settings.FFPROBE_PATH,
+            '-v',
+            'error',
+            '-show_entries',
+            'format=duration',
+            '-of',
+            'default=noprint_wrappers=1:nokey=1',
+            str(source_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    try:
+        duration = float(result.stdout.strip())
+        if not math.isfinite(duration) or duration <= 0:
+            raise ValueError('Duration must be a positive finite number.')
+        return math.ceil(duration)
+    except ValueError as error:
+        raise ValueError(
+            f'Invalid video duration: {result.stdout.strip()!r}'
+        ) from error
 
 
 def validate_media_paths(media_root, source_path, output_root):

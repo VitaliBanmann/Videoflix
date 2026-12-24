@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 from django.http import FileResponse, Http404
+from django.db.models import Count, Q
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
@@ -9,6 +10,7 @@ from rest_framework.views import APIView
 from .models import Video
 from .serializers import VideoListSerializer
 from .utils import get_media_file, get_ready_resolution
+from .tasks import RENDITIONS
 
 
 class VideoListView(ListAPIView):
@@ -19,6 +21,16 @@ class VideoListView(ListAPIView):
     def get_queryset(self):
         return (
             Video.objects.filter(is_published=True)
+            .annotate(
+                ready_count=Count(
+                    'resolutions',
+                    filter=Q(
+                        resolutions__is_ready=True,
+                        resolutions__resolution__in=[item[0] for item in RENDITIONS],
+                    ),
+                )
+            )
+            .filter(ready_count=len(RENDITIONS))
             .select_related('genre')
             .order_by('-created_at')
         )

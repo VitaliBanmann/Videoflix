@@ -181,7 +181,7 @@ REST_FRAMEWORK = {
 # JWT Configuration
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(
-        minutes=env('SIMPLE_JWT_ACCESS_TOKEN_LIFETIME', default=5, cast=int)
+        minutes=env('SIMPLE_JWT_ACCESS_TOKEN_LIFETIME', default=60, cast=int)
     ),
     'REFRESH_TOKEN_LIFETIME': timedelta(
         days=env('SIMPLE_JWT_REFRESH_TOKEN_LIFETIME', default=30, cast=int)
@@ -239,6 +239,10 @@ CACHES = {
     },
 }
 FFMPEG_PATH = env('FFMPEG_PATH', default='ffmpeg')
+FFPROBE_PATH = env(
+    'FFPROBE_PATH',
+    default=str(Path(FFMPEG_PATH).with_name('ffprobe' + Path(FFMPEG_PATH).suffix)),
+)
 
 RQ_QUEUES = {
     'default': {

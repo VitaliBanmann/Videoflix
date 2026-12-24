@@ -28,6 +28,14 @@ class VideoAdminUploadTests(TestCase):
             response, enqueue, video = self.submit_upload(media_root)
         self.assertEqual(response.status_code, 302)
         enqueue.assert_called_once_with(video.pk)
+        self.assertIsNone(video.duration)
+        self.assertTrue(video.is_published)
+
+    def test_add_form_does_not_require_duration_or_renditions(self):
+        response = self.client.get(reverse('admin:videos_video_add'))
+        self.assertNotContains(response, 'name="duration"')
+        self.assertNotContains(response, 'name="resolutions-TOTAL_FORMS"')
+        self.assertTrue(response.context['adminform'].form['is_published'].value())
 
     def submit_upload(self, media_root):
         with override_settings(MEDIA_ROOT=media_root):
@@ -58,12 +66,10 @@ class VideoAdminUploadTests(TestCase):
             'title': 'Admin upload test',
             'description': 'Exercise the admin upload flow.',
             'genre': str(self.genre.pk),
-            'duration': '30',
             'views': '0',
-            'is_published': '',
+            'is_published': 'on',
         }
         data.update(self.media_form_data())
-        data.update(self.inline_form_data())
         return data
 
     def media_form_data(self):
@@ -74,14 +80,6 @@ class VideoAdminUploadTests(TestCase):
                 content_type='video/mp4',
             ),
             'thumbnail': self.create_thumbnail(),
-        }
-
-    def inline_form_data(self):
-        return {
-            'resolutions-TOTAL_FORMS': '3',
-            'resolutions-INITIAL_FORMS': '0',
-            'resolutions-MIN_NUM_FORMS': '0',
-            'resolutions-MAX_NUM_FORMS': '1000',
         }
 
     def create_thumbnail(self):

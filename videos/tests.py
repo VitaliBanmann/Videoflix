@@ -44,10 +44,29 @@ class VideoApiTests(TestCase):
         response = self.client.get('/api/video/')
         self.assertEqual(response.status_code, 401)
 
+    def test_new_video_is_visible_only_after_all_resolutions_are_ready(self):
+        video = Video.objects.create(title='Processing')
+        self.assertTrue(video.is_published)
+        self.assertEqual(self.client.get('/api/video/').data, [])
+        for resolution in ('480p', '720p', '1080p'):
+            VideoResolution.objects.create(
+                video=video,
+                resolution=resolution,
+                bitrate='1500k',
+                file_path=f'hls/{resolution}/index.m3u8',
+                is_ready=True,
+            )
+        self.assertEqual(self.client.get('/api/video/').data[0]['id'], video.id)
+        video.is_published = False
+        video.save(update_fields=['is_published'])
+        self.assertEqual(self.client.get('/api/video/').data, [])
+
     def test_video_list_returns_published_metadata_as_newest_first_array(self):
         older = self.create_video('Older', days_ago=2, genre=self.genre)
         newer = self.create_video('Newer', days_ago=1)
         self.create_video('Unpublished', published=False)
+        self.make_ready(older)
+        self.make_ready(newer)
         response = self.client.get('/api/video/')
         self.assertEqual(response.status_code, 200)
         self.assertEqual([item['id'] for item in response.data], [newer.id, older.id])
@@ -65,6 +84,16 @@ class VideoApiTests(TestCase):
         video.thumbnail.name = 'thumbnails/poster.jpg'
         video.save(update_fields=['thumbnail'])
 
+    def make_ready(self, video):
+        for resolution in ('480p', '720p', '1080p'):
+            VideoResolution.objects.create(
+                video=video,
+                resolution=resolution,
+                bitrate='1500k',
+                file_path=f'hls/{resolution}/index.m3u8',
+                is_ready=True,
+            )
+
     def write_rendition_files(self, folder):
         (folder / 'index.m3u8').write_text(
             '#EXTM3U\nsegment-000.ts\n', encoding='utf-8'
@@ -75,6 +104,7 @@ class VideoApiTests(TestCase):
         with tempfile.TemporaryDirectory() as media_root:
             with override_settings(MEDIA_ROOT=media_root):
                 video = self.create_video('Drama film', genre=self.genre)
+                self.make_ready(video)
                 self.save_thumbnail(media_root, video)
                 response = self.client.get('/api/video/')
         self.assertEqual(response.data[0]['category'], 'Drama')

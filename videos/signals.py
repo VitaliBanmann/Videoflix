@@ -4,7 +4,7 @@ from django.db import transaction
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
-from .models import Video
+from .models import Video, VideoResolution
 from .tasks import enqueue_video_transcode
 
 
@@ -42,4 +42,8 @@ def persisted_original_file_changed(sender, instance):
 @receiver(post_save, sender=Video)
 def queue_video_transcode(sender, instance, **kwargs):
     if getattr(instance, '_transcode_original_changed', False):
+        VideoResolution.objects.filter(video=instance).update(is_ready=False)
+        if instance.duration is not None:
+            Video.objects.filter(pk=instance.pk).update(duration=None)
+            instance.duration = None
         transaction.on_commit(partial(enqueue_video_transcode, instance.pk))
